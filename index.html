@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expediente Confidencial</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Montserrat:wght@300;400;600&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            height: 100%;
+            background-color: #0b071a; /* Dark night blue/purple */
+            color: #e0dced;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Cinzel', serif;
+            letter-spacing: 2px;
+            color: #fbc2eb;
+            text-shadow: 0 0 15px rgba(251, 194, 235, 0.3);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        p {
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        /* Background Canvas */
+        #particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Warm Overlay for Screen 9 */
+        .warm-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(82, 33, 76, 0.6) 0%, rgba(11, 7, 26, 0) 70%);
+            opacity: 0;
+            transition: opacity 3s ease-in-out;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Screens Management */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out, transform 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: scale(0.95);
+            z-index: 2;
+            padding: 20px;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(166, 193, 238, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, #302b63, #24243e);
+            border: 1px solid rgba(251, 194, 235, 0.3);
+            padding: 14px 28px;
+            color: #fff;
+            border-radius: 30px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .btn:hover::after { left: 100%; }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(166, 193, 238, 0.3);
+            border-color: rgba(251, 194, 235, 0.8);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-option {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px 10px;
+            color: #e0dced;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .btn-option:hover {
+            background: rgba(251, 194, 235, 0.15);
+            border-color: rgba(251, 194, 235, 0.5);
+            transform: scale(1.03);
+        }
+
+        /* Specific Elements */
+        .icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(251, 194, 235, 0.4);
+        }
+
+        /* Checklist Styles with Progress Bars */
+        .checklist {
+            list-style: none;
+            width: 100%;
+            margin: 20px 0;
+            padding: 0;
+            text-align: left;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            gap: 15px;
+        }
+
+        .item-text {
+            width: 110px;
+            font-weight: 600;
+            color: #b8b2cb;
+            font-size: 0.9rem;
+        }
+
+        .item-loader {
+            flex-grow: 1;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .item-loader-fill {
+            height: 100%;
+            width: 0;
+            background: #a6c1ee;
+            border-radius: 2px;
+            transition: width 1s ease-in-out, background-color 0.5s ease;
+        }
+
+        .item-loader-fill.error {
+            background: #ff4b4b;
+        }
+
+        .item-icon {
+            width: 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .icon-check { color: #4CAF50; text-shadow: 0 0 8px rgba(76, 175, 80, 0.5); }
+        .icon-cross { color: #ff4b4b; text-shadow: 0 0 8px rgba(255, 75, 75, 0.5); }
+
+        /* Flipping Cards */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .card {
+            background: transparent;
+            width: 100%;
+            height: 100px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .card-front {
+            background: rgba(255,255,255,0.05);
+            font-size: 2rem;
+            color: rgba(251, 194, 235, 0.5);
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, rgba(48, 43, 99, 0.8), rgba(36, 36, 62, 0.8));
+            transform: rotateY(180deg);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* Progress Bars (Screen 7) */
+        .progress-container { width: 100%; margin: 10px 0; text-align: left; }
+        .progress-label { font-size: 0.8rem; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #a6c1ee, #fbc2eb); border-radius: 3px; width: 0; transition: width 1.5s ease-out; }
+
+        /* Clues */
+        .clue { font-style: italic; color: #b8b2cb; margin-bottom: 15px; font-size: 0.95rem; border-left: 2px solid #fbc2eb; padding-left: 10px; text-align: left;}
+
+        /* Final Reveal */
+        .reveal-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .reveal-line {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1s ease, transform 1s ease;
+            margin-bottom: 15px;
+        }
+
+        .reveal-title {
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            color: #fbc2eb;
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(251, 194, 235, 0.3);
+            padding-bottom: 15px;
+        }
+
+        .reveal-detail {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed rgba(255,255,255,0.1);
+            padding: 10px 0;
+            font-size: 0.9rem;
+        }
+
+        .reveal-label { font-weight: 300; color: #a6c1ee; }
+        .reveal-value { font-weight: 600; text-align: right; }
+        
+        .reveal-objectives { margin-top: 25px; text-align: left; }
+        .reveal-objectives ul { list-style-type: none; padding-left: 10px; }
+        .reveal-objectives li { margin-bottom: 10px; font-size: 0.9rem; position: relative; padding-left: 20px;}
+        .reveal-objectives li::before { content: '✨'; position: absolute; left: 0; font-size: 0.8rem; top: 2px;}
+
+        .final-message {
+            margin-top: 40px;
+            font-style: italic;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 2s ease;
+        }
+
+        .heart {
+            color: #ff4b4b;
+            font-size: 2rem;
+            margin-top: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); text-shadow: 0 0 15px rgba(255, 75, 75, 0.5); }
+            100% { transform: scale(1); }
+        }
+
+        /* Estilos para el Terminal de Hackeo (Screen 6) */
+        .terminal-box {
+            background: rgba(5, 2, 10, 0.8);
+            border: 1px solid rgba(251, 194, 235, 0.2);
+            border-radius: 8px;
+            width: 100%;
+            height: 130px;
+            margin: 15px 0;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            color: #a6c1ee;
+            text-align: left;
+            overflow-y: auto;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .terminal-line { 
+            opacity: 0; 
+            animation: fadeInTerminal 0.3s forwards; 
+        }
+
+        .terminal-line.error { 
+            color: #ff4b4b; 
+            font-weight: 600;
+        }
+
+        @keyframes fadeInTerminal { 
+            to { opacity: 1; } 
+        }
+
+        /* Animación de temblor para cuando falla el hackeo */
+        .shake { 
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; 
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(3px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+            40%, 60% { transform: translate3d(5px, 0, 0); }
+        }
+
+        #id-success, #btn-unlock-3 { display: none; }
+
+        @media (max-width: 480px) {
+            .glass-panel { padding: 1.5rem; }
+            h1 { font-size: 1.5rem; }
+            .btn-grid { grid-template-columns: 1fr; }
+            .item-text { width: 90px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="suspenso.mp3" type="audio/mpeg">
+    </audio>
+
+    <canvas id="particles"></canvas>
+    <div class="warm-overlay"></div>
+
+    <div class="screen active" id="screen-1">
+        <div class="glass-panel">
+            <div class="icon">📁🔒</div>
+            <h1>Acceso Restringido</h1>
+            <p>Se ha preparado algo sorpresa.<br>Actualmente permanece oculto, tú puedes descubrirlo.</p>
+            <p style="font-size: 0.8rem; color: #a6c1ee;">Solo la destinataria autorizada puede acceder.</p>
+            <button class="btn" onclick="startExperience()">Acceder</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-2">
+        <div class="glass-panel">
+            <div class="icon">👁️</div>
+            <h2>Verificación de Identidad</h2>
+            <div id="id-options">
+                <p>Antes de continuar necesitamos verificar algunos datos. Seleccione su perfil:</p>
+                <div class="btn-grid">
+                    <button class="btn-option" onclick="verifyIdentity()">Profesora</button>
+                    <button class="btn-option" onclick="verifyIdentity()">Maga poderosa</button>
+                    <button class="btn-option" onclick="verifyIdentity()">Experta en empatía</button>
+                    <button class="btn-option" onclick="verifyIdentity()">Superheroína</button>
+                </div>
+            </div>
+            <div id="id-success">
+                <h3 style="color: #4CAF50;">Identidad verificada</h3>
+                <p>Acceso concedido.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-3">
+        <div class="glass-panel">
+            <h2>Expediente ES-TC-01</h2>
+            
+            <ul class="checklist" id="checklist-screen-3">
+                <li class="check-item" data-status="check">
+                    <span class="item-text">Pensado</span>
+                    <div class="item-loader"><div class="item-loader-fill"></div></div>
+                    <span class="item-icon"></span>
+                </li>
+                <li class="check-item" data-status="check">
+                    <span class="item-text">Planificado</span>
+                    <div class="item-loader"><div class="item-loader-fill"></div></div>
+                    <span class="item-icon"></span>
+                </li>
+                <li class="check-item" data-status="check">
+                    <span class="item-text">Personalizado</span>
+                    <div class="item-loader"><div class="item-loader-fill"></div></div>
+                    <span class="item-icon"></span>
+                </li>
+                <li class="check-item" data-status="cross">
+                    <span class="item-text">Sorpresa</span>
+                    <div class="item-loader"><div class="item-loader-fill"></div></div>
+                    <span class="item-icon"></span>
+                </li>
+            </ul>
+
+            <p style="font-size: 0.9rem; color: #b8b2cb; margin-top: 10px;">El contenido principal permanece protegido.</p>
+            <button class="btn" id="btn-unlock-3" onclick="nextScreen(4)">Intentar desbloquear</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-4">
+        <div class="glass-panel">
+            <h2>Análisis de Perfil</h2>
+            <div class="clue">La persona para la que fue preparado dedica gran parte de su día a enseñar.</div>
+            <div class="clue">Tiene la costumbre de preocuparse más por los demás que por sí misma.</div>
+            <div class="clue">Es capaz de ver una misma situación desde distintos puntos de vista.</div>
+            <div class="clue">Su sonrisa es una recompensa suficiente, para la persona que realizó esta sorpresa.</div>
+            <div class="clue">La sorpresa fue pensado exclusivamente para ella.</div>
+            <button class="btn" onclick="nextScreen(5)">Continuar</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-5">
+        <div class="glass-panel">
+            <h2>Datos Encontrados</h2>
+            <p style="font-size: 0.8rem;">Toque los elementos para descifrarlos</p>
+            <div class="cards-grid">
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back">Tiene un cerebro privilegiado, la número uno en su maestría</div></div>
+                </div>
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back">Tiene una belleza excepcioanal, es doblemente miss </div></div>
+                </div>
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back" style="font-size: 0.75rem;">Tiene unos cachetes enomes y muy bonitos</div></div>
+                </div>
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back" style="font-size: 0.8rem;">Tiene una pasión única para enseñar y siempre innova</div></div>
+                </div>
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back" style="font-size: 0.8rem;">Tiene una capacidad única para comprender a los demás</div></div>
+                </div>
+                <div class="card" onclick="this.classList.toggle('flipped')">
+                    <div class="card-inner"><div class="card-front">?</div><div class="card-back">Su apodo es corazón de meloncito</div></div>
+                </div>
+            </div>
+            <button class="btn" style="margin-top: 25px;" onclick="nextScreen(6)">Continuar</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-6">
+        <div class="glass-panel" id="hack-panel">
+            <div class="icon" style="animation: pulse 2s infinite;">🔒</div>
+            <h2>Protocolo de Seguridad</h2>
+            <p style="font-size: 0.85rem; color: #b8b2cb;">Se requiere nivel de autorización máximo.</p>
+
+            <div class="terminal-box" id="terminal-box">
+                <div class="terminal-line">> Esperando comando de anulación...</div>
+            </div>
+
+            <button class="btn" id="hack-btn" onclick="hackAttempt()">Ejecutar Fuerza Bruta</button>
+            
+            <div id="hack-final" style="display: none; margin-top: 20px; width: 100%;">
+                <p style="color: #fbc2eb; font-weight: 600;">> Sistema comprometido.</p>
+                <p>Parece que alguien tiene mucha curiosidad...</p>
+                <button class="btn" onclick="nextScreen(7)">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-7">
+        <div class="glass-panel">
+            <h2>Estado del Expediente</h2>
+            
+            <div class="progress-container">
+                <div class="progress-label"><span>Preparación</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" id="fill-prep"></div></div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-label"><span>Misterio</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" id="fill-mist"></div></div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-label"><span>Paciencia</span><span>75%</span></div>
+                <div class="progress-bar"><div class="progress-fill" id="fill-pac"></div></div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-label"><span>Emoción</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" id="fill-emo"></div></div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <p>Solo falta una condición para completar el proceso.</p>
+                <p style="font-weight: 600; color: #fbc2eb;">Volver a encontrarnos.</p>
+            </div>
+            <button class="btn" onclick="nextScreen(8)">Continuar</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-8">
+        <div class="glass-panel">
+            <div class="icon">🗝️</div>
+            <h2>La Última Llave</h2>
+            <p>Has llegado más lejos qe lo que pensaba.</p>
+            <p>Solo queda una última verificación.</p>
+            <button class="btn" style="padding: 18px 36px; font-size: 1rem; margin-top: 30px;" onclick="nextScreen(9)">Abrir Expediente Final</button>
+        </div>
+    </div>
+
+    <div class="screen" id="screen-9">
+        <div class="glass-panel" style="max-width: 600px; background: rgba(20, 10, 30, 0.6); backdrop-filter: blur(20px);">
+            <div class="reveal-container">
+                <div class="reveal-line reveal-title">Reserva Confirmada</div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Invitada especial:</span>
+                    <span class="reveal-value">Esmeralda Taza Chambi (CM)</span>
+                </div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Fecha:</span>
+                    <span class="reveal-value">La próxima vez que nos veamos</span>
+                </div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Código de vestimenta:</span>
+                    <span class="reveal-value">Tu sonrisa favorita</span>
+                </div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Menú:</span>
+                    <span class="reveal-value">Clasificado</span>
+                </div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Ubicación:</span>
+                    <span class="reveal-value">Morropón</span>
+                </div>
+                
+                <div class="reveal-line reveal-detail">
+                    <span class="reveal-label">Chef:</span>
+                    <span class="reveal-value">Miguel Rugel</span>
+                </div>
+
+                <div class="reveal-line reveal-objectives">
+                    <p class="reveal-label" style="margin-bottom: 10px;">Objetivo de la noche:</p>
+                    <ul>
+                        <li>Conversar sin mirar el reloj.</li>
+                        <li>Reírnos de cualquier cosa.</li>
+                        <li>Crear un recuerdo nuevo.</li>
+                        <li>Disfrutar de una sorpresa preparada especialmente para ti.</li>
+                    </ul>
+                </div>
+
+                <div class="reveal-line" style="margin-top: 20px; font-size: 0.8rem; color: #ff8e8e; text-align: center;">
+                    <em>Información adicional: La invitada no tiene permitido investigar el menú.</em>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Start Experience & Play Music
+        function startExperience() {
+            const music = document.getElementById('bg-music');
+            music.volume = 0.5; // Ajusta el volumen a la mitad para que no asuste
+            music.play().catch(error => {
+                console.log("El navegador bloqueó el autoplay del audio:", error);
+            });
+            nextScreen(2);
+        }
+
+        // Particle System
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particlesArray;
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x;
+                this.y = y;
+                this.directionX = directionX;
+                this.directionY = directionY;
+                this.size = size;
+                this.color = color;
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = `rgba(166, 193, 238, ${this.opacity})`;
+                ctx.fill();
+            }
+            update() {
+                if (this.x > canvas.width || this.x < 0) {
+                    this.directionX = -this.directionX;
+                }
+                if (this.y < 0) {
+                    this.y = canvas.height;
+                    this.x = Math.random() * canvas.width;
+                }
+                this.x += this.directionX;
+                this.y += this.directionY;
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 9000;
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 0.5) - 0.25;
+                let directionY = (Math.random() * -0.5) - 0.2; 
+                let color = '#a6c1ee';
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+
+        function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            initParticles();
+        });
+
+        initParticles();
+        animateParticles();
+
+        // Screen Navigation Logic
+        function nextScreen(num) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            setTimeout(() => {
+                document.getElementById('screen-' + num).classList.add('active');
+                
+                // Specific screen triggers
+                if(num === 3) animateChecklist();
+                if(num === 7) fillProgressBars();
+                if(num === 9) startReveal();
+            }, 600); 
+        }
+
+        // Screen 2 Logic
+        function verifyIdentity() {
+            document.getElementById('id-options').style.display = 'none';
+            document.getElementById('id-success').style.display = 'block';
+            setTimeout(() => {
+                nextScreen(3);
+            }, 2000);
+        }
+
+        // Screen 3 Logic (Animated Loading Bars)
+        function animateChecklist() {
+            const items = document.querySelectorAll('#screen-3 .check-item');
+            
+            items.forEach((item, index) => {
+                setTimeout(() => {
+                    const fill = item.querySelector('.item-loader-fill');
+                    const icon = item.querySelector('.item-icon');
+                    const status = item.getAttribute('data-status');
+                    
+                    const fillDuration = status === 'cross' ? 2000 : 800;
+                    fill.style.transition = `width ${fillDuration/1000}s ease-in-out, background-color 0.5s ease`;
+                    fill.style.width = '100%';
+                    
+                    setTimeout(() => {
+                        if (status === 'check') {
+                            icon.innerHTML = '✓';
+                            icon.classList.add('icon-check');
+                        } else {
+                            icon.innerHTML = '✗';
+                            icon.classList.add('icon-cross');
+                            fill.classList.add('error');
+                            setTimeout(() => {
+                                document.getElementById('btn-unlock-3').style.display = 'block';
+                                document.getElementById('btn-unlock-3').style.animation = 'fadeIn 1s forwards';
+                            }, 500);
+                        }
+                    }, fillDuration);
+                }, index * 900); 
+            });
+        }
+
+        // Screen 6 Logic (Terminal Realista)
+        let hackClicks = 0;
+        const hackMsgs = [
+            "> Iniciando desencriptación... [FALLO]", 
+            "> Acceso denegado. Buen intento, profesora.", 
+            "> ERROR 403: El expediente sigue protegido.", 
+            "> Analizando vulnerabilidades... Casi...", 
+            "> Firewall activado. No realmente.", 
+            "> ALERTA: Nivel de seguridad demasiado alto."
+        ];
+
+        function hackAttempt() {
+            const terminal = document.getElementById('terminal-box');
+            const panel = document.getElementById('hack-panel');
+            
+            // Crear nueva línea en el terminal
+            const newLine = document.createElement('div');
+            newLine.className = 'terminal-line error';
+            newLine.innerText = hackMsgs[hackClicks % hackMsgs.length];
+            terminal.appendChild(newLine);
+            
+            // Auto-scroll hacia abajo
+            terminal.scrollTop = terminal.scrollHeight;
+            
+            // Efecto de temblor
+            panel.classList.remove('shake');
+            void panel.offsetWidth; // Reiniciar animación
+            panel.classList.add('shake');
+            
+            hackClicks++;
+            
+            // Si intenta muchas veces, nos rendimos
+            if (hackClicks >= 5) {
+                setTimeout(() => {
+                    document.getElementById('hack-btn').style.display = 'none';
+                    document.getElementById('hack-final').style.display = 'block';
+                    
+                    // Añadir mensaje final al terminal
+                    const successLine = document.createElement('div');
+                    successLine.className = 'terminal-line';
+                    successLine.style.color = '#4CAF50';
+                    successLine.innerText = "> Extracción parcial permitida. Abriendo protocolo secundario...";
+                    terminal.appendChild(successLine);
+                    terminal.scrollTop = terminal.scrollHeight;
+                    
+                }, 1000);
+            }
+        }
+
+        // Screen 7 Logic
+        function fillProgressBars() {
+            setTimeout(() => {
+                document.getElementById('fill-prep').style.width = '100%';
+                document.getElementById('fill-mist').style.width = '100%';
+                document.getElementById('fill-pac').style.width = '75%';
+                document.getElementById('fill-emo').style.width = '100%';
+            }, 500);
+        }
+
+        // Screen 9 Logic
+        function startReveal() {
+            document.querySelector('.warm-overlay').style.opacity = '1'; 
+            
+            const lines = document.querySelectorAll('.reveal-line');
+            lines.forEach((line, index) => {
+                setTimeout(() => {
+                    line.style.opacity = '1';
+                    line.style.transform = 'translateY(0)';
+                }, 1000 + (index * 1500)); 
+            });
+
+            setTimeout(() => {
+                document.getElementById('final-msg').style.opacity = '1';
+            }, 1000 + (lines.length * 1500) + 1500);
+        }
+    </script>
+</body>
+</html>
